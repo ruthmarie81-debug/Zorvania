@@ -1,4 +1,468 @@
-<!DOCTYPE html>
+<!DOCTYPE <!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zorvania - Social Casino</title>
+<style>
+  body{font-family:Arial;text-align:center;background:radial-gradient(circle at top,#3b0066,#1b0033 70%);color:white;padding:20px;margin:0;min-height:100vh;overflow-x:hidden}
+  h1{color:#ffd700;letter-spacing:3px;animation:brillo 1.2s infinite alternate}
+  @keyframes brillo{from{text-shadow:0 0 5px #ffd700}to{text-shadow:0 0 25px #ffd700,0 0 40px #ff00ff}}
+  .rodillos,.cartas{font-size:60px;background:#2d0052;border:3px solid #ffd700;border-radius:20px;padding:20px;margin:20px auto;max-width:350px;letter-spacing:8px;animation:luces 1s infinite alternate}
+  @keyframes luces{from{box-shadow:0 0 5px #ffd700}to{box-shadow:0 0 25px #ff00ff}}
+  button{background:linear-gradient(#ffe680,#ffd700);color:#000;border:none;padding:15px 25px;font-size:19px;border-radius:30px;cursor:pointer;font-weight:bold;margin:6px;-webkit-appearance:none;appearance:none;box-shadow:0 4px 0 #b8860b}
+  button:active{transform:translateY(3px);box-shadow:none}
+  button:disabled{opacity:.5}
+  .apuesta{background:#333;color:white;font-size:16px;padding:10px 18px;box-shadow:none}
+  .activa{background:#8b00ff;color:white}
+  .menuBtn{display:block;width:90%;max-width:350px;margin:15px auto;padding:22px;font-size:23px}
+  .pantalla{display:none}
+  .mensaje{font-size:21px;min-height:28px;color:#4ecca3;font-weight:bold}
+  .circulo{font-size:45px;font-weight:bold;background:#2d0052;border:4px solid #ffd700;border-radius:50%;width:190px;height:190px;line-height:190px;margin:20px auto;animation:luces 1s infinite alternate}
+  .volver{background:#444;color:white;font-size:15px;padding:10px 18px;box-shadow:none}
+  .dados{font-size:80px;letter-spacing:15px}
+  .confeti{position:fixed;top:-40px;font-size:30px;z-index:99;pointer-events:none;animation:caer 2.5s linear forwards}
+  @keyframes caer{to{transform:translateY(110vh) rotate(720deg)}}
+  .rasca{display:grid;grid-template-columns:repeat(3,90px);gap:10px;justify-content:center;margin:20px auto}
+  .casilla{font-size:45px;background:#8b00ff;border:3px solid #ffd700;border-radius:15px;padding:18px 0;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>👑 ZORVANIA 💎</h1>
+<p><i>Juega • Gana • Diviértete</i></p>
+<p>Saldo: <b id="saldo">1000</b> monedas 🪙 &nbsp; 🔥 Racha: <b id="racha">0</b></p>
+<button onclick="bonus()">🎁 Bonus +500</button>
+
+<div id="menu">
+  <button class="menuBtn" onclick="mostrar('slots')">🎰 Tragamonedas</button>
+  <button class="menuBtn" onclick="mostrar('ruleta')">🎡 Ruleta</button>
+  <button class="menuBtn" onclick="mostrar('bj')">🃏 Blackjack</button>
+  <button class="menuBtn" onclick="mostrar('fortuna')">🎡 Rueda de la Fortuna</button>
+  <button class="menuBtn" onclick="mostrar('dados')">🎲 Duelo de Dados</button>
+  <button class="menuBtn" onclick="mostrar('mayor')">⬆️ Mayor o Menor ⬇️</button>
+  <button class="menuBtn" onclick="mostrar('rasca')">🎟️ Rasca y Gana</button>
+  <p style="font-size:12px;opacity:.7">Monedas falsas. Sin dinero real. Solo diversión.</p>
+</div>
+
+<div id="slots" class="pantalla">
+  <button class="volver" onclick="mostrar('menu')">⬅ Menú</button>
+  <h2>🎰 Tragamonedas</h2>
+  <div class="rodillos" id="rodillos">🍒 🍋 🔔</div>
+  <p class="mensaje" id="mensaje">¡Elige tu apuesta y gira!</p>
+  <div class="apuestas"></div>
+  <button id="girar" onclick="girar()">GIRAR</button>
+</div>
+
+<div id="ruleta" class="pantalla">
+  <button class="volver" onclick="mostrar('menu')">⬅ Menú</button>
+  <h2>🎡 Ruleta Zorvania</h2>
+  <div class="circulo" id="rueda">?</div>
+  <p class="mensaje" id="mensajeRuleta">Elige dónde apuestas</p>
+  <div class="apuestas"></div>
+  <div>
+    <button class="apuesta" onclick="elegirRuleta('rojo')">🔴 Rojo x2</button>
+    <button class="apuesta" onclick="elegirRuleta('negro')">⚫ Negro x2</button>
+    <button class="apuesta" onclick="elegirRuleta('par')">Par x2</button>
+    <button class="apuesta" onclick="elegirRuleta('impar')">Impar x2</button>
+  </div>
+  <p>Número exacto x35: <input id="numExacto" type="number" min="0" max="36" style="width:60px;font-size:18px;text-align:center"></p>
+  <button onclick="girarRuleta()">GIRAR RULETA</button>
+</div>
+
+<div id="bj" class="pantalla">
+  <button class="volver" onclick="mostrar('menu')">⬅ Menú</button>
+  <h2>🃏 Blackjack</h2>
+  <p>La casa: <span id="puntosCasa"></span></p>
+  <div class="cartas" id="cartasCasa">🂠 🂠</div>
+  <p>Tú: <span id="puntosJugador"></span></p>
+  <div class="cartas" id="cartasJugador">🂠 🂠</div>
+  <p class="mensaje" id="mensajeBJ">Elige apuesta y reparte. Llega a 21 sin pasarte.</p>
+  <div class="apuestas"></div>
+  <button id="repartir" onclick="repartir()">REPARTIR</button>
+  <button id="pedir" onclick="pedir()" disabled>PEDIR</button>
+  <button id="plantarse" onclick="plantarse()" disabled>PLANTARSE</button>
+</div>
+
+<div id="fortuna" class="pantalla">
+  <button class="volver" onclick="mostrar('menu')">⬅ Menú</button>
+  <h2>🎡 Rueda de la Fortuna</h2>
+  <div class="circulo" id="ruedaFortuna">🎡</div>
+  <p>Premios: x0 😢 • x1 • x2 • x5 • x10 👑</p>
+  <p class="mensaje" id="mensajeFortuna">¡Gira y prueba tu suerte!</p>
+  <div class="apuestas"></div>
+  <button id="girarFortuna" onclick="girarFortuna()">GIRAR RUEDA</button>
+</div>
+
+<div id="dados" class="pantalla">
+  <button class="volver" onclick="mostrar('menu')">⬅ Menú</button>
+  <h2>🎲 Duelo de Dados</h2>
+  <p>La casa</p><div class="dados" id="dadosCasa">🎲🎲</div>
+  <p>Tú</p><div class="dados" id="dadosJugador">🎲🎲</div>
+  <p class="mensaje" id="mensajeDados">Saca más que la casa y ganas el doble.</p>
+  <div class="apuestas"></div>
+  <button id="tirarDados" onclick="tirarDados()">TIRAR DADOS</button>
+</div>
+
+<div id="mayor" class="pantalla">
+  <button class="volver" onclick="mostrar('menu')">⬅ Menú</button>
+  <h2>⬆️ Mayor o Menor ⬇️</h2>
+  <div class="cartas" id="cartaMayor">🂠</div>
+  <p class="mensaje" id="mensajeMayor">¿La próxima carta será mayor o menor? Acierta y ganas el doble.</p>
+  <div class="apuestas"></div>
+  <button onclick="jugarMayor('mayor')">⬆️ MAYOR</button>
+  <button onclick="jugarMayor('menor')">⬇️ MENOR</button>
+</div>
+
+<div id="rasca" class="pantalla">
+  <button class="volver" onclick="mostrar('menu')">⬅ Menú</button>
+  <h2>🎟️ Rasca y Gana</h2>
+  <p>Compra un boleto y toca las 9 casillas. 3 iguales = premio 👑</p>
+  <div class="rasca" id="tableroRasca"></div>
+  <p class="mensaje" id="mensajeRasca">Elige apuesta y compra tu boleto.</p>
+  <div class="apuestas"></div>
+  <button id="comprarRasca" onclick="comprarRasca()">COMPRAR BOLETO</button>
+</div>
+
+<script>
+let saldo = parseInt(localStorage.getItem("saldo")) || 1000;
+let apuesta = 10, tipoRuleta = "rojo", racha = 0, jugadas = 0;
+const simbolos = ["🍒","🍒","🍒","🍋","🍋","🔔","🔔","⭐","💎","7️⃣"];
+const premios = {"🍒":10,"🍋":15,"🔔":25,"⭐":50,"💎":100,"7️⃣":200};
+const rojos = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+
+document.querySelectorAll(".apuestas").forEach(div=>{
+  [10,50,100,500].forEach(n=>{
+    const b=document.createElement("button");
+    b.className="apuesta"+(n===10?" activa":""); b.textContent=n;
+    b.onclick=()=>{ apuesta=n; sonido(800,0.08);
+      document.querySelectorAll(".apuestas .apuesta").forEach(x=>x.classList.toggle("activa",x.textContent==n)); };
+    div.appendChild(b);
+  });
+});
+
+function mostrar(id){
+  ["menu","slots","ruleta","bj","fortuna","dados","mayor","rasca"].forEach(p=>document.getElementById(p).style.display = p===id ? "block" : "none");
+  sonido(700,0.08);
+}
+function actualizar(){
+  document.getElementById("saldo").textContent = saldo;
+  document.getElementById("racha").textContent = racha;
+  localStorage.setItem("saldo", saldo);
+}
+function bonus(){ saldo+=500; actualizar(); sonidoMonedas(); confeti(15); }
+actualizar();
+
+let audio;
+function sonido(f,d=0.15,tipo="sine"){
+  if(!audio) audio = new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==="suspended") audio.resume();
+  const o=audio.createOscillator(),g=audio.createGain();
+  o.type=tipo; o.frequency.value=f; o.connect(g); g.connect(audio.destination);
+  g.gain.setValueAtTime(0.2,audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+d);
+  o.start(); o.stop(audio.currentTime+d);
+}
+function sonidoGiro(){ sonido(600,0.05,"square"); }
+function sonidoGanar(){ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>sonido(f,0.25),i*120)); }
+function sonidoMonedas(){ for(let i=0;i<10;i++) setTimeout(()=>sonido(1200+Math.random()*800,0.12,"triangle"),i*70); }
+function sonidoFanfarria(){ [523,523,523,659,784,1047,784,1047].forEach((f,i)=>setTimeout(()=>sonido(f,0.3,"triangle"),i*150)); sonidoMonedas(); confeti(50); }
+function sonidoPerder(){ sonido(220,0.3,"sawtooth"); setTimeout(()=>sonido(160,0.4,"sawtooth"),180); }
+function sonidoTambor(){ for(let i=0;i<12;i++) setTimeout(()=>sonido(120,0.1,"square"),i*90); }
+function vibrar(ms){ if(navigator.vibrate) navigator.vibrate(ms); }
+
+function confeti(n){
+  const emojis=["🎊","🎉","🪙","💎","⭐","👑"];
+  for(let i=0;i<n;i++){
+    const s=document.createElement("span");
+    s.className="confeti";
+    s.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left=Math.random()*100+"vw";
+    s.style.animationDelay=(Math.random()*0.8)+"s";
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(),3500);
+  }
+}
+
+// Se llama al terminar cada jugada: true = ganó, false = perdió
+function registrar(gano){
+  jugadas++;
+  if(gano){
+    racha++;
+    if(racha>0 && racha%3===0){
+      const extra=racha*50; saldo+=extra;
+      setTimeout(()=>{ sonidoFanfarria(); alert("🔥 ¡Racha de "+racha+"! Premio extra: +"+extra+" monedas"); actualizar(); },600);
+    }
+  } else racha=0;
+  if(jugadas%10===0){
+    const cofre=[100,250,500,1000][Math.floor(Math.random()*4)];
+    saldo+=cofre;
+    setTimeout(()=>{ sonidoFanfarria(); alert("📦 ¡COFRE SORPRESA! Abriste un cofre con +"+cofre+" monedas 🪙"); actualizar(); },900);
+  }
+  actualizar();
+}
+
+function mensaje(t){ document.getElementById("mensaje").textContent=t; }
+function girar(){
+  if(saldo<apuesta){ mensaje("Sin monedas 😢 Pulsa Bonus"); return; }
+  saldo-=apuesta; actualizar();
+  const btn=document.getElementById("girar"); btn.disabled=true;
+  let v=0, r;
+  const anim=setInterval(()=>{
+    r=[0,0,0].map(()=>simbolos[Math.floor(Math.random()*simbolos.length)]);
+    document.getElementById("rodillos").textContent=r.join(" "); sonidoGiro();
+    if(++v>15){ clearInterval(anim); btn.disabled=false;
+      if(r[0]===r[1]&&r[1]===r[2]){ const g=apuesta*premios[r[0]]; saldo+=g; sonidoFanfarria(); vibrar(300); mensaje("🎉 ¡JACKPOT! Ganaste "+g); registrar(true); }
+      else if(r[0]===r[1]||r[1]===r[2]||r[0]===r[2]){ saldo+=apuesta; sonidoMonedas(); mensaje("Casi... recuperas tu apuesta"); registrar(false); }
+      else { sonidoPerder(); mensaje("Perdiste "+apuesta+" 😅 Otra vez"); registrar(false); }
+      actualizar();
+    }
+  },80);
+}
+
+function mensajeRuleta(t){ document.getElementById("mensajeRuleta").textContent=t; }
+function elegirRuleta(t){ tipoRuleta=t; document.getElementById("numExacto").value=""; mensajeRuleta("Apuestas a: "+t); sonido(800,0.08); }
+function mostrarNumero(n){ const r=document.getElementById("rueda"); r.textContent=n;
+  r.style.background = n===0 ? "green" : rojos.includes(n) ? "#c0392b" : "#111"; }
+function girarRuleta(){
+  if(saldo<apuesta){ mensajeRuleta("Sin monedas 😢 Pulsa Bonus"); return; }
+  saldo-=apuesta; actualizar();
+  let v=0, n;
+  const anim=setInterval(()=>{
+    n=Math.floor(Math.random()*37); mostrarNumero(n); sonidoGiro();
+    if(++v>20){ clearInterval(anim);
+      const ex=document.getElementById("numExacto").value; let gana=0;
+      if(ex!=="" && parseInt(ex)===n) gana=apuesta*35;
+      else if(ex==="" && tipoRuleta==="rojo" && rojos.includes(n)) gana=apuesta*2;
+      else if(ex==="" && tipoRuleta==="negro" && n!==0 && !rojos.includes(n)) gana=apuesta*2;
+      else if(ex==="" && tipoRuleta==="par" && n!==0 && n%2===0) gana=apuesta*2;
+      else if(ex==="" && tipoRuleta==="impar" && n%2===1) gana=apuesta*2;
+      if(gana>apuesta*10){ saldo+=gana; sonidoFanfarria(); vibrar(300); mensajeRuleta("👑 ¡PREMIO MAYOR! Salió el "+n+". ¡Ganaste "+gana+"!"); registrar(true); }
+      else if(gana>0){ saldo+=gana; sonidoGanar(); sonidoMonedas(); confeti(20); mensajeRuleta("🎉 Salió el "+n+". ¡Ganaste "+gana+"!"); registrar(true); }
+      else { sonidoPerder(); mensajeRuleta("Salió el "+n+". Perdiste "+apuesta); registrar(false); }
+      actualizar();
+    }
+  },80);
+}
+
+// BLACKJACK
+const valores = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+const palos = ["♠️","♥️","♦️","♣️"];
+let manoJugador=[], manoCasa=[], apuestaBJ=0;
+function carta(){ return {v:valores[Math.floor(Math.random()*13)], p:palos[Math.floor(Math.random()*4)]}; }
+function puntos(mano){
+  let total=0, ases=0;
+  mano.forEach(c=>{
+    if(c.v==="A"){ total+=11; ases++; }
+    else if(["J","Q","K"].includes(c.v)) total+=10;
+    else total+=parseInt(c.v);
+  });
+  while(total>21 && ases>0){ total-=10; ases--; }
+  return total;
+}
+function pintarBJ(ocultarCasa){
+  document.getElementById("cartasJugador").textContent = manoJugador.map(c=>c.v+c.p).join(" ");
+  document.getElementById("puntosJugador").textContent = "("+puntos(manoJugador)+")";
+  if(ocultarCasa){
+    document.getElementById("cartasCasa").textContent = manoCasa[0].v+manoCasa[0].p+" 🂠";
+    document.getElementById("puntosCasa").textContent = "";
+  } else {
+    document.getElementById("cartasCasa").textContent = manoCasa.map(c=>c.v+c.p).join(" ");
+    document.getElementById("puntosCasa").textContent = "("+puntos(manoCasa)+")";
+  }
+}
+function mensajeBJ(t){ document.getElementById("mensajeBJ").textContent=t; }
+function repartir(){
+  if(saldo<apuesta){ mensajeBJ("Sin monedas 😢 Pulsa Bonus"); return; }
+  apuestaBJ=apuesta; saldo-=apuestaBJ; actualizar();
+  manoJugador=[carta(),carta()]; manoCasa=[carta(),carta()];
+  pintarBJ(true); sonido(500,0.1,"triangle"); setTimeout(()=>sonido(500,0.1,"triangle"),150);
+  document.getElementById("repartir").disabled=true;
+  document.getElementById("pedir").disabled=false;
+  document.getElementById("plantarse").disabled=false;
+  if(puntos(manoJugador)===21) plantarse();
+  else mensajeBJ("Tienes "+puntos(manoJugador)+". ¿Pides o te plantas?");
+}
+function pedir(){
+  manoJugador.push(carta()); pintarBJ(true); sonido(500,0.1,"triangle");
+  if(puntos(manoJugador)>21) terminarBJ();
+  else mensajeBJ("Tienes "+puntos(manoJugador)+". ¿Pides o te plantas?");
+}
+function plantarse(){
+  while(puntos(manoCasa)<17) manoCasa.push(carta());
+  terminarBJ();
+}
+function terminarBJ(){
+  pintarBJ(false);
+  document.getElementById("repartir").disabled=false;
+  document.getElementById("pedir").disabled=true;
+  document.getElementById("plantarse").disabled=true;
+  const j=puntos(manoJugador), c=puntos(manoCasa);
+  if(j>21){ sonidoPerder(); mensajeBJ("Te pasaste con "+j+" 😅 Perdiste "+apuestaBJ); registrar(false); }
+  else if(c>21 || j>c){
+    const bj = (j===21 && manoJugador.length===2);
+    const g = bj ? Math.floor(apuestaBJ*2.5) : apuestaBJ*2;
+    saldo+=g;
+    if(bj){ sonidoFanfarria(); vibrar(300); mensajeBJ("👑 ¡BLACKJACK! Ganaste "+g); }
+    else { sonidoGanar(); sonidoMonedas(); confeti(20); mensajeBJ("🎉 ¡Ganaste "+g+"! Tú "+j+" vs casa "+c); }
+    registrar(true);
+  }
+  else if(j===c){ saldo+=apuestaBJ; mensajeBJ("Empate a "+j+". Recuperas tu apuesta"); registrar(false); }
+  else { sonidoPerder(); mensajeBJ("La casa gana "+c+" a "+j+". Perdiste "+apuestaBJ); registrar(false); }
+  actualizar();
+}
+
+// RUEDA DE LA FORTUNA
+const segmentos = [0,2,0,5,1,0,10,2,0,1,5,0];
+const colores = ["#c0392b","#8b00ff","#2980b9","#27ae60","#e67e22","#c0392b","#ffd700","#8b00ff","#2980b9","#27ae60","#e67e22","#c0392b"];
+function mensajeFortuna(t){ document.getElementById("mensajeFortuna").textContent=t; }
+function girarFortuna(){
+  if(saldo<apuesta){ mensajeFortuna("Sin monedas 😢 Pulsa Bonus"); return; }
+  saldo-=apuesta; actualizar();
+  const btn=document.getElementById("girarFortuna"); btn.disabled=true;
+  const rueda=document.getElementById("ruedaFortuna");
+  sonidoTambor();
+  let v=0, i=0, velocidad=60;
+  function paso(){
+    i=Math.floor(Math.random()*segmentos.length);
+    rueda.textContent="x"+segmentos[i];
+    rueda.style.background=colores[i];
+    rueda.style.color=segmentos[i]===10 ? "#000" : "white";
+    sonido(500+v*25,0.06,"square");
+    v++; velocidad+=18;
+    if(v<26) setTimeout(paso,velocidad);
+    else{
+      btn.disabled=false;
+      const mult=segmentos[i], g=apuesta*mult;
+      if(mult===10){ saldo+=g; sonidoFanfarria(); vibrar([200,100,200]); mensajeFortuna("👑 ¡x10! ¡Ganaste "+g+" monedas!"); registrar(true); }
+      else if(mult>1){ saldo+=g; sonidoGanar(); sonidoMonedas(); confeti(20); mensajeFortuna("🎉 ¡x"+mult+"! Ganaste "+g); registrar(true); }
+      else if(mult===1){ saldo+=g; mensajeFortuna("x1. Recuperas tu apuesta"); registrar(false); }
+      else { sonidoPerder(); mensajeFortuna("x0 😢 Perdiste "+apuesta); registrar(false); }
+      actualizar();
+    }
+  }
+  paso();
+}
+
+// DADOS
+const caras = ["⚀","⚁","⚂","⚃","⚄","⚅"];
+function mensajeDados(t){ document.getElementById("mensajeDados").textContent=t; }
+function tirarDados(){
+  if(saldo<apuesta){ mensajeDados("Sin monedas 😢 Pulsa Bonus"); return; }
+  saldo-=apuesta; actualizar();
+  const btn=document.getElementById("tirarDados"); btn.disabled=true;
+  sonidoTambor(); vibrar(150);
+  let v=0, j1,j2,c1,c2;
+  const anim=setInterval(()=>{
+    j1=1+Math.floor(Math.random()*6); j2=1+Math.floor(Math.random()*6);
+    c1=1+Math.floor(Math.random()*6); c2=1+Math.floor(Math.random()*6);
+    document.getElementById("dadosJugador").textContent=caras[j1-1]+caras[j2-1];
+    document.getElementById("dadosCasa").textContent=caras[c1-1]+caras[c2-1];
+    sonido(300+Math.random()*300,0.05,"square");
+    if(++v>14){ clearInterval(anim); btn.disabled=false;
+      const tj=j1+j2, tc=c1+c2;
+      if(tj===12){ const g=apuesta*5; saldo+=g; sonidoFanfarria(); vibrar(300); mensajeDados("👑 ¡DOBLE SEIS! Ganaste "+g); registrar(true); }
+      else if(tj>tc){ const g=apuesta*2; saldo+=g; sonidoGanar(); sonidoMonedas(); confeti(20); mensajeDados("🎉 Tú "+tj+" vs casa "+tc+". ¡Ganaste "+g+"!"); registrar(true); }
+      else if(tj===tc){ saldo+=apuesta; mensajeDados("Empate a "+tj+". Recuperas tu apuesta"); registrar(false); }
+      else { sonidoPerder(); mensajeDados("Casa "+tc+" vs tú "+tj+". Perdiste "+apuesta); registrar(false); }
+      actualizar();
+    }
+  },90);
+}
+
+// MAYOR O MENOR
+let cartaActual = 2+Math.floor(Math.random()*13); // 2 a 14 (14 = As)
+function nombreCarta(n){ return n===14?"A":n===13?"K":n===12?"Q":n===11?"J":n; }
+function pintarMayor(){
+  document.getElementById("cartaMayor").textContent = nombreCarta(cartaActual)+palos[Math.floor(Math.random()*4)];
+}
+pintarMayor();
+function mensajeMayor(t){ document.getElementById("mensajeMayor").textContent=t; }
+function jugarMayor(eleccion){
+  if(saldo<apuesta){ mensajeMayor("Sin monedas 😢 Pulsa Bonus"); return; }
+  saldo-=apuesta; actualizar();
+  const anterior=cartaActual;
+  sonidoTambor();
+  let v=0;
+  const anim=setInterval(()=>{
+    document.getElementById("cartaMayor").textContent = nombreCarta(2+Math.floor(Math.random()*13))+"🃏";
+    sonidoGiro();
+    if(++v>10){
+      clearInterval(anim);
+      cartaActual = 2+Math.floor(Math.random()*13);
+      pintarMayor();
+      if(cartaActual===anterior){
+        saldo+=apuesta; mensajeMayor("¡Salió la misma! Empate, recuperas tu apuesta"); registrar(false);
+      } else if((eleccion==="mayor" && cartaActual>anterior) || (eleccion==="menor" && cartaActual<anterior)){
+        const g=apuesta*2; saldo+=g; sonidoGanar(); sonidoMonedas(); confeti(20);
+        mensajeMayor("🎉 ¡Acertaste! Era "+nombreCarta(anterior)+" y salió "+nombreCarta(cartaActual)+". Ganaste "+g);
+        registrar(true);
+      } else {
+        sonidoPerder();
+        mensajeMayor("😅 Era "+nombreCarta(anterior)+" y salió "+nombreCarta(cartaActual)+". Perdiste "+apuesta);
+        registrar(false);
+      }
+      actualizar();
+    }
+  },90);
+}
+
+// RASCA Y GANA
+const simbolosRasca = ["🍒","⭐","💎","👑","🍋","🔔"];
+const premiosRasca = {"🍒":3,"🍋":4,"🔔":6,"⭐":10,"💎":25,"👑":50};
+let boleto=[], destapadas=0, apuestaRasca=0, boletoActivo=false;
+function mensajeRasca(t){ document.getElementById("mensajeRasca").textContent=t; }
+function comprarRasca(){
+  if(boletoActivo){ mensajeRasca("Termina de destapar tu boleto primero 🎟️"); return; }
+  if(saldo<apuesta){ mensajeRasca("Sin monedas 😢 Pulsa Bonus"); return; }
+  apuestaRasca=apuesta; saldo-=apuestaRasca; actualizar();
+  boleto=[]; destapadas=0; boletoActivo=true;
+  // 30% de boletos traen un trío ganador escondido
+  if(Math.random()<0.3){
+    const ganador=simbolosRasca[Math.floor(Math.random()*simbolosRasca.length)];
+    boleto=[ganador,ganador,ganador];
+    while(boleto.length<9) boleto.push(simbolosRasca[Math.floor(Math.random()*simbolosRasca.length)]);
+  } else {
+    while(boleto.length<9) boleto.push(simbolosRasca[Math.floor(Math.random()*simbolosRasca.length)]);
+  }
+  boleto.sort(()=>Math.random()-0.5);
+  const tablero=document.getElementById("tableroRasca");
+  tablero.innerHTML="";
+  boleto.forEach((s,i)=>{
+    const d=document.createElement("div");
+    d.className="casilla"; d.textContent="❓";
+    d.onclick=()=>{
+      if(d.textContent!=="❓") return;
+      d.textContent=s; d.style.background="#2d0052";
+      sonido(900+destapadas*80,0.1,"triangle"); vibrar(40);
+      if(++destapadas===9) terminarRasca();
+    };
+    tablero.appendChild(d);
+  });
+  sonidoMonedas();
+  mensajeRasca("¡Toca las 9 casillas para destaparlas! 👆");
+}
+function terminarRasca(){
+  boletoActivo=false;
+  const conteo={};
+  boleto.forEach(s=>conteo[s]=(conteo[s]||0)+1);
+  let mejor=null;
+  Object.keys(conteo).forEach(s=>{ if(conteo[s]>=3 && (!mejor || premiosRasca[s]>premiosRasca[mejor])) mejor=s; });
+  if(mejor){
+    const g=apuestaRasca*premiosRasca[mejor]; saldo+=g;
+    if(premiosRasca[mejor]>=25){ sonidoFanfarria(); vibrar(300); }
+    else { sonidoGanar(); sonidoMonedas(); confeti(25); }
+    mensajeRasca("🎉 ¡Tres "+mejor+"! Ganaste "+g+" monedas");
+    registrar(true);
+  } else {
+    sonidoPerder();
+    mensajeRasca("Sin trío 😢 Perdiste "+apuestaRasca+". ¡Otro boleto!");
+    registrar(false);
+  }
+  actualizar();
+}
+</script>
+</body>
+</html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
