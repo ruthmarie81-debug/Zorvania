@@ -8,19 +8,19 @@
   body{font-family:Arial;text-align:center;background:#1b0033;color:white;padding:20px;margin:0}
   h1{color:#ffd700;letter-spacing:3px}
   .rodillos{font-size:70px;background:#2d0052;border:3px solid #ffd700;border-radius:20px;padding:20px;margin:20px auto;max-width:350px;letter-spacing:12px}
-  button{background:#ffd700;border:none;padding:15px 25px;font-size:19px;border-radius:30px;cursor:pointer;font-weight:bold;margin:6px}
+  button{background:#ffd700;color:#000;border:none;padding:15px 25px;font-size:19px;border-radius:30px;cursor:pointer;font-weight:bold;margin:6px;-webkit-appearance:none;appearance:none}
   button:disabled{opacity:.5}
   .apuesta{background:#333;color:white;font-size:16px;padding:10px 18px}
-  .activa{background:#8b00ff}
+  .activa{background:#8b00ff;color:white}
   .menuBtn{display:block;width:90%;max-width:350px;margin:15px auto;padding:25px;font-size:24px}
   .pantalla{display:none}
-  #mensaje,#mensajeRuleta{font-size:21px;min-height:28px;color:#4ecca3}
+  #mensaje,#mensajeRuleta,#mensajeBJ{font-size:21px;min-height:28px;color:#4ecca3}
   #rueda{font-size:65px;background:#2d0052;border:3px solid #ffd700;border-radius:50%;width:155px;height:155px;line-height:155px;margin:20px auto}
   .volver{background:#444;color:white;font-size:15px;padding:10px 18px}
+  .cartas{font-size:55px;min-height:70px;background:#2d0052;border:3px solid #ffd700;border-radius:20px;padding:15px;margin:15px auto;max-width:350px}
 </style>
 </head>
 <body>
-
 <h1>👑 ZORVANIA 💎</h1>
 <p><i>Juega • Gana • Diviértete</i></p>
 <p>Saldo: <b id="saldo">1000</b> monedas</p>
@@ -29,6 +29,7 @@
 <div id="menu">
   <button class="menuBtn" onclick="mostrar('slots')">🎰 Tragamonedas</button>
   <button class="menuBtn" onclick="mostrar('ruleta')">🎡 Ruleta</button>
+  <button class="menuBtn" onclick="mostrar('bj')">🃏 Blackjack</button>
   <p style="font-size:12px;opacity:.7">Monedas falsas. Sin dinero real. Solo diversión.</p>
 </div>
 
@@ -57,6 +58,20 @@
   <button onclick="girarRuleta()">GIRAR RULETA</button>
 </div>
 
+<div id="bj" class="pantalla">
+  <button class="volver" onclick="mostrar('menu')">⬅ Menú</button>
+  <h2>🃏 Blackjack</h2>
+  <p>La casa: <span id="puntosCasa"></span></p>
+  <div class="cartas" id="cartasCasa">🂠 🂠</div>
+  <p>Tú: <span id="puntosJugador"></span></p>
+  <div class="cartas" id="cartasJugador">🂠 🂠</div>
+  <p id="mensajeBJ">Elige apuesta y reparte. Gana quien llegue a 21 sin pasarse.</p>
+  <div class="apuestas"></div>
+  <button id="repartir" onclick="repartir()">REPARTIR</button>
+  <button id="pedir" onclick="pedir()" disabled>PEDIR</button>
+  <button id="plantarse" onclick="plantarse()" disabled>PLANTARSE</button>
+</div>
+
 <script>
 let saldo = parseInt(localStorage.getItem("saldo")) || 1000;
 let apuesta = 10, tipoRuleta = "rojo";
@@ -75,7 +90,7 @@ document.querySelectorAll(".apuestas").forEach(div=>{
 });
 
 function mostrar(id){
-  ["menu","slots","ruleta"].forEach(p=>document.getElementById(p).style.display = p===id ? "block" : "none");
+  ["menu","slots","ruleta","bj"].forEach(p=>document.getElementById(p).style.display = p===id ? "block" : "none");
 }
 function actualizar(){
   document.getElementById("saldo").textContent = saldo;
@@ -84,12 +99,15 @@ function actualizar(){
 function bonus(){ saldo+=500; actualizar(); sonidoGanar(); }
 actualizar();
 
-const audio = new (window.AudioContext||window.webkitAudioContext)();
-function sonido(f,d=0.15){ const o=audio.createOscillator(),g=audio.createGain();
+let audio;
+function sonido(f,d=0.15){
+  if(!audio) audio = new (window.AudioContext||window.webkitAudioContext)();
+  const o=audio.createOscillator(),g=audio.createGain();
   o.frequency.value=f; o.connect(g); g.connect(audio.destination);
   g.gain.setValueAtTime(0.2,audio.currentTime);
   g.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+d);
-  o.start(); o.stop(audio.currentTime+d); }
+  o.start(); o.stop(audio.currentTime+d);
+}
 function sonidoGiro(){ sonido(600,0.05); }
 function sonidoGanar(){ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>sonido(f,0.25),i*120)); }
 function sonidoPerder(){ sonido(200,0.3); }
@@ -134,6 +152,70 @@ function girarRuleta(){
       actualizar();
     }
   },80);
+}
+
+// BLACKJACK
+const valores = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+const palos = ["♠️","♥️","♦️","♣️"];
+let manoJugador=[], manoCasa=[], apuestaBJ=0;
+
+function carta(){ return {v:valores[Math.floor(Math.random()*13)], p:palos[Math.floor(Math.random()*4)]}; }
+function puntos(mano){
+  let total=0, ases=0;
+  mano.forEach(c=>{
+    if(c.v==="A"){ total+=11; ases++; }
+    else if(["J","Q","K"].includes(c.v)) total+=10;
+    else total+=parseInt(c.v);
+  });
+  while(total>21 && ases>0){ total-=10; ases--; }
+  return total;
+}
+function pintarBJ(ocultarCasa){
+  document.getElementById("cartasJugador").textContent = manoJugador.map(c=>c.v+c.p).join(" ");
+  document.getElementById("puntosJugador").textContent = "("+puntos(manoJugador)+")";
+  if(ocultarCasa){
+    document.getElementById("cartasCasa").textContent = manoCasa[0].v+manoCasa[0].p+" 🂠";
+    document.getElementById("puntosCasa").textContent = "";
+  } else {
+    document.getElementById("cartasCasa").textContent = manoCasa.map(c=>c.v+c.p).join(" ");
+    document.getElementById("puntosCasa").textContent = "("+puntos(manoCasa)+")";
+  }
+}
+function mensajeBJ(t){ document.getElementById("mensajeBJ").textContent=t; }
+function repartir(){
+  if(saldo<apuesta){ mensajeBJ("Sin monedas 😢 Pulsa Bonus"); return; }
+  apuestaBJ=apuesta; saldo-=apuestaBJ; actualizar();
+  manoJugador=[carta(),carta()]; manoCasa=[carta(),carta()];
+  pintarBJ(true); sonidoGiro();
+  document.getElementById("repartir").disabled=true;
+  document.getElementById("pedir").disabled=false;
+  document.getElementById("plantarse").disabled=false;
+  if(puntos(manoJugador)===21) plantarse();
+  else mensajeBJ("Tienes "+puntos(manoJugador)+". ¿Pides o te plantas?");
+}
+function pedir(){
+  manoJugador.push(carta()); pintarBJ(true); sonidoGiro();
+  if(puntos(manoJugador)>21) terminarBJ();
+  else mensajeBJ("Tienes "+puntos(manoJugador)+". ¿Pides o te plantas?");
+}
+function plantarse(){
+  while(puntos(manoCasa)<17) manoCasa.push(carta());
+  terminarBJ();
+}
+function terminarBJ(){
+  pintarBJ(false);
+  document.getElementById("repartir").disabled=false;
+  document.getElementById("pedir").disabled=true;
+  document.getElementById("plantarse").disabled=true;
+  const j=puntos(manoJugador), c=puntos(manoCasa);
+  if(j>21){ sonidoPerder(); mensajeBJ("Te pasaste con "+j+" 😅 Perdiste "+apuestaBJ); }
+  else if(c>21 || j>c){
+    const g = (j===21 && manoJugador.length===2) ? Math.floor(apuestaBJ*2.5) : apuestaBJ*2;
+    saldo+=g; sonidoGanar(); mensajeBJ("🎉 ¡Ganaste "+g+"! Tú "+j+" vs casa "+c);
+  }
+  else if(j===c){ saldo+=apuestaBJ; mensajeBJ("Empate a "+j+". Recuperas tu apuesta"); }
+  else { sonidoPerder(); mensajeBJ("La casa gana "+c+" a "+j+". Perdiste "+apuestaBJ); }
+  actualizar();
 }
 </script>
 </body>
